@@ -4,7 +4,6 @@ namespace Maize\Searchable;
 
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
-use Maize\Searchable\Utils\AttributeUtil;
 
 trait HasSearch
 {
@@ -57,7 +56,7 @@ trait HasSearch
      */
     protected function formatOrderQuery(Collection $keys, string $keyName): ?string
     {
-        $keyName = AttributeUtil::wrap($this, $keyName);
+        $keyName = $this->getConnection()->getQueryGrammar()->wrap($keyName);
 
         return $keys
             ->map(fn ($key, $order) => "WHEN $keyName=? THEN $order")
