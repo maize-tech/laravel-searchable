@@ -5,6 +5,12 @@ namespace Maize\Searchable\Utils;
 class Parser
 {
     /**
+     * The character used to escape the LIKE wildcards found in the
+     * search terms. It must be declared in the ESCAPE clause of the query.
+     */
+    const ESCAPE_CHARACTER = '!';
+
+    /**
      * Parse query string into separate words with wildcards if applicable.
      */
     public static function parseQuery(string $query, bool $fulltext = true): array
@@ -47,12 +53,27 @@ class Parser
     }
 
     /**
-     * Add wildcard to the words.
+     * Add wildcard to the words, escaping the wildcards they already contain.
      */
     protected static function addWildcards(array $words): array
     {
         return array_map(function ($word) {
-            return "%$word%";
+            return '%'.self::escapeWildcards($word).'%';
         }, $words);
+    }
+
+    /**
+     * Escape the LIKE wildcards of the given word,
+     * so that they are searched as plain characters.
+     */
+    protected static function escapeWildcards(string $word): string
+    {
+        $escape = self::ESCAPE_CHARACTER;
+
+        return str_replace(
+            [$escape, '%', '_'],
+            [$escape.$escape, $escape.'%', $escape.'_'],
+            $word
+        );
     }
 }

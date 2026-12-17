@@ -56,6 +56,8 @@ trait HasSearch
      */
     protected function formatOrderQuery(Collection $keys, string $keyName): ?string
     {
+        $keyName = $this->getConnection()->getQueryGrammar()->wrap($keyName);
+
         return $keys
             ->map(fn ($key, $order) => "WHEN $keyName=? THEN $order")
             ->prepend('CASE')

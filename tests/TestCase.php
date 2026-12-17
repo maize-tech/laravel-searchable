@@ -68,6 +68,7 @@ class TestCase extends Orchestra
             $table->string('title');
             $table->string('subtitle')->nullable();
             $table->json('body')->nullable();
+            $table->string('order')->nullable();
             $table->timestamps();
         });
 
@@ -82,6 +83,7 @@ class TestCase extends Orchestra
         Schema::create('labels', function (Blueprint $table) {
             $table->id();
             $table->string('name');
+            $table->string('group')->nullable();
             $table->json('description')->nullable();
             $table->timestamps();
         });

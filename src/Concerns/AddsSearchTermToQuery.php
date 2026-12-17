@@ -5,6 +5,7 @@ namespace Maize\Searchable\Concerns;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Query\Expression;
 use Maize\Searchable\Utils\AttributeUtil;
+use Maize\Searchable\Utils\Parser;
 
 trait AddsSearchTermToQuery
 {
@@ -25,7 +26,7 @@ trait AddsSearchTermToQuery
      */
     protected function querySearchTerm(Builder $query, string $attributeField, string $term, float $weight): void
     {
-        $sql = "LOWER($attributeField) LIKE ?";
+        $sql = "LOWER($attributeField) LIKE ? ESCAPE '".Parser::ESCAPE_CHARACTER."'";
 
         $query->orWhereRaw($sql, $term);
 

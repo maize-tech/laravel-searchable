@@ -131,6 +131,8 @@ The package generates an SQL query with an 'or' condition for each search term a
 The given query returns all models matching the search terms.
 Furthermore, search results are weighted, which means the query will be ordered by the most matching models.
 
+The `%` and `_` characters of a search term are escaped, so they are searched as plain characters and not as `LIKE` wildcards.
+
 If you don't want to order the search results by its match weight, you can set the `orderByWeight` flag to false:
 
 ``` php
