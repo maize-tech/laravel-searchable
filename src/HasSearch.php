@@ -4,6 +4,7 @@ namespace Maize\Searchable;
 
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
+use Maize\Searchable\Utils\Parser;
 
 trait HasSearch
 {
@@ -16,9 +17,14 @@ trait HasSearch
      * Retrieves the models matching the given query string.
      * If orderByWeight is set to true, orders the list by the
      * weight of each matching model attributes.
+     * The query is left untouched when there is nothing to search for.
      */
     public function scopeSearch(Builder $query, string $search, bool $orderByWeight = true): void
     {
+        if (empty(Parser::parseQuery($search)) || empty($this->getSearchableAttributes())) {
+            return;
+        }
+
         $keyType = $query->getModel()->getKeyType();
         $keyName = $query->getModel()->getQualifiedKeyName();
         $keys = $this->applySearch($query, $search, $keyName);

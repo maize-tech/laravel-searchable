@@ -1,5 +1,7 @@
 <?php
 
+use Illuminate\Support\Facades\DB;
+use Maize\Searchable\Tests\Models\Article;
 use Maize\Searchable\Tests\Models\Team;
 use Maize\Searchable\Tests\Models\User;
 
@@ -21,6 +23,53 @@ it('should retrieve all users with empty search', function () {
     $users = User::search('')->get();
 
     expect($users)->toHaveCount(3);
+});
+
+it('should leave the query untouched when there is nothing to search for', function (string $search) {
+    $this->createUser();
+
+    DB::enableQueryLog();
+
+    $query = User::query()->search($search);
+
+    expect(DB::getQueryLog())->toBeEmpty();
+    expect($query->toSql())->toEqual(User::query()->toSql());
+    expect($query->getBindings())->toBeEmpty();
+})->with([
+    'empty string' => '',
+    'blank string' => '   ',
+    'empty quotes' => '""',
+]);
+
+it('should leave the query untouched when there are no searchable attributes', function () {
+    Article::$searchableAttributes = [];
+    Article::create(['title' => 'First']);
+
+    DB::enableQueryLog();
+
+    $query = Article::query()->search('first');
+
+    expect(DB::getQueryLog())->toBeEmpty();
+    expect($query->toSql())->toEqual(Article::query()->toSql());
+});
+
+it('should search columns sharing their name with an accessor', function () {
+    Article::$searchableAttributes = ['title' => 5, 'subtitle'];
+
+    Article::create(['title' => 'Green apple', 'subtitle' => 'Fruit']);
+    Article::create(['title' => 'Fruit', 'subtitle' => 'Red cherry']);
+    Article::create(['title' => 'Other']);
+
+    expect(Article::search('fruit')->pluck('title')->all())->toEqual(['Fruit', 'Green apple']);
+});
+
+it('should search relationships without return type', function () {
+    Article::$searchableAttributes = ['owner.name'];
+
+    Article::create(['title' => 'First', 'team_id' => $this->createTeam(['name' => 'Rocket team'])->id]);
+    Article::create(['title' => 'Second', 'team_id' => $this->createTeam()->id]);
+
+    expect(Article::search('rocket')->pluck('title')->all())->toEqual(['First']);
 });
 
 it('should filter users with search', function () {

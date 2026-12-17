@@ -3,11 +3,14 @@
 namespace Maize\Searchable\Utils;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Database\Query\Expression;
 use Illuminate\Database\Query\Grammars\PostgresGrammar;
 use Illuminate\Database\Query\Grammars\SQLiteGrammar;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Schema;
+use ReflectionMethod;
+use ReflectionNamedType;
 
 class AttributeUtil
 {
@@ -45,7 +48,26 @@ class AttributeUtil
 
         $relationship = explode('.', $attribute)[0];
 
-        return method_exists($model, $relationship);
+        if (! method_exists($model, $relationship)) {
+            return false;
+        }
+
+        $method = new ReflectionMethod($model, $relationship);
+
+        if (! $method->isPublic() || $method->isStatic()) {
+            return false;
+        }
+
+        $returnType = $method->getReturnType();
+
+        if ($returnType instanceof ReflectionNamedType) {
+            return is_a($returnType->getName(), Relation::class, true);
+        }
+
+        // Relationship methods are not required to declare their return type:
+        // any untyped method is still considered a relationship, unless it
+        // is one of the methods defined by the base Eloquent model.
+        return $method->getDeclaringClass()->getName() !== Model::class;
     }
 
     /**

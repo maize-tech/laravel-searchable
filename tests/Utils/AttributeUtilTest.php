@@ -5,6 +5,7 @@ use Illuminate\Database\Query\Grammars\MySqlGrammar;
 use Illuminate\Database\Query\Grammars\PostgresGrammar;
 use Illuminate\Database\Query\Grammars\SQLiteGrammar;
 use Illuminate\Support\Facades\DB;
+use Maize\Searchable\Tests\Models\Article;
 use Maize\Searchable\Utils\AttributeUtil;
 
 it('should return false if an expression is given as attribute', function () {
@@ -59,6 +60,22 @@ it('should return true if the field given is a relationship', function () {
     $result = AttributeUtil::isRelationship($model, $attribute);
 
     expect($result)->toBeTrue();
+});
+
+it('should return false if the field given shares its name with an accessor', function (string $attribute) {
+    expect(AttributeUtil::isRelationship(new Article, $attribute))->toBeFalse();
+})->with([
+    'protected accessor' => 'title',
+    'public accessor' => 'subtitle',
+    'json key of an accessor' => 'title.en',
+]);
+
+it('should return false if the field given shares its name with an eloquent model method', function (string $attribute) {
+    expect(AttributeUtil::isRelationship(new Article, $attribute))->toBeFalse();
+})->with(['update', 'fill', 'fresh', 'query']);
+
+it('should return true if the field given is a relationship without return type', function () {
+    expect(AttributeUtil::isRelationship(new Article, 'owner.name'))->toBeTrue();
 });
 
 it('should return false if an expression is given as json attribute', function () {
