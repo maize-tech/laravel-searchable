@@ -2,6 +2,7 @@
 
 namespace Maize\Searchable\Tests\Models;
 
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
@@ -44,6 +45,30 @@ class Article extends Model
     public function team(): BelongsTo
     {
         return $this->belongsTo(Team::class);
+    }
+
+    /**
+     * Get the team that owns the article, without declaring the return type.
+     */
+    public function owner()
+    {
+        return $this->belongsTo(Team::class, 'team_id');
+    }
+
+    /**
+     * Accessor sharing its name with the title column.
+     */
+    protected function title(): Attribute
+    {
+        return Attribute::make(get: fn (?string $value) => $value);
+    }
+
+    /**
+     * Public accessor sharing its name with the subtitle column.
+     */
+    public function subtitle(): Attribute
+    {
+        return Attribute::make(get: fn (?string $value) => $value);
     }
 
     /**
