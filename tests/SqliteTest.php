@@ -21,7 +21,7 @@ function sqliteSearchSql(array $attributes, string $search): string
 }
 
 it('should generate the sqlite query for a single json key', function () {
-    $field = "LOWER(COALESCE(JSON_EXTRACT(articles.body, '$.\"en\"'),'')) LIKE ?";
+    $field = "LOWER(COALESCE(JSON_EXTRACT(\"articles\".\"body\", '$.\"en\"'),'')) LIKE ? ESCAPE '!'";
 
     expect(sqliteSearchSql(['body.en'], 'apple'))->toEqual(
         'select * from "articles" '.
@@ -32,7 +32,7 @@ it('should generate the sqlite query for a single json key', function () {
 });
 
 it('should generate the sqlite query for the json wildcard selector', function () {
-    $field = "LOWER(COALESCE((SELECT GROUP_CONCAT(json_each.value, ' ') FROM JSON_EACH(articles.body)),'')) LIKE ?";
+    $field = "LOWER(COALESCE((SELECT GROUP_CONCAT(json_each.value, ' ') FROM JSON_EACH(\"articles\".\"body\")),'')) LIKE ? ESCAPE '!'";
 
     expect(sqliteSearchSql(['body.*'], 'apple'))->toEqual(
         'select * from "articles" '.
@@ -45,12 +45,12 @@ it('should generate the sqlite query for the json wildcard selector', function (
 it('should generate the sqlite query for multiple terms and weights', function () {
     expect(sqliteSearchSql(['title' => 5, 'subtitle' => 2.5], 'green apple'))->toEqual(
         'select * from "articles" '.
-        'where (LOWER(articles.title) LIKE ? or LOWER(articles.title) LIKE ? '.
-        'or LOWER(articles.subtitle) LIKE ? or LOWER(articles.subtitle) LIKE ?) '.
-        'order by (select (CASE WHEN (LOWER(articles.title) LIKE ?) THEN 5 ELSE 0 END)'.
-        '+(CASE WHEN (LOWER(articles.title) LIKE ?) THEN 5 ELSE 0 END)'.
-        '+(CASE WHEN (LOWER(articles.subtitle) LIKE ?) THEN 2.5 ELSE 0 END)'.
-        '+(CASE WHEN (LOWER(articles.subtitle) LIKE ?) THEN 2.5 ELSE 0 END) '.
+        'where (LOWER("articles"."title") LIKE ? ESCAPE \'!\' or LOWER("articles"."title") LIKE ? ESCAPE \'!\' '.
+        'or LOWER("articles"."subtitle") LIKE ? ESCAPE \'!\' or LOWER("articles"."subtitle") LIKE ? ESCAPE \'!\') '.
+        'order by (select (CASE WHEN (LOWER("articles"."title") LIKE ? ESCAPE \'!\') THEN 5 ELSE 0 END)'.
+        '+(CASE WHEN (LOWER("articles"."title") LIKE ? ESCAPE \'!\') THEN 5 ELSE 0 END)'.
+        '+(CASE WHEN (LOWER("articles"."subtitle") LIKE ? ESCAPE \'!\') THEN 2.5 ELSE 0 END)'.
+        '+(CASE WHEN (LOWER("articles"."subtitle") LIKE ? ESCAPE \'!\') THEN 2.5 ELSE 0 END) '.
         'from "articles" as "sw" where "sw"."id" = "articles"."id" limit 1) desc'
     );
 });
@@ -113,4 +113,20 @@ it('should not match escaped non ascii characters when searching a whole json co
 
     expect(Article::search('green')->pluck('title')->all())->toEqual(['First']);
     expect(Article::search('città')->pluck('title')->all())->toEqual([]);
+});
+
+it('should apply the connection table prefix to the searched columns', function () {
+    $connection = DB::connection();
+    $connection->setTablePrefix('app_');
+
+    try {
+        $sql = sqliteSearchSql(['title', 'team.name'], 'apple');
+    } finally {
+        $connection->setTablePrefix('');
+    }
+
+    expect($sql)
+        ->toContain('LOWER("app_articles"."title") LIKE ?')
+        ->toContain('LOWER("app_teams"."name") LIKE ?')
+        ->toContain('left join "app_teams" on "app_articles"."team_id" = "app_teams"."id"');
 });

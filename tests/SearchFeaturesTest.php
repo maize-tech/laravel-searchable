@@ -178,3 +178,31 @@ it('should search plain columns and json keys of models with string id', functio
     expect(Document::search('meeting')->pluck('code')->all())->toEqual(['DOC-2']);
     expect(Document::search('missing')->pluck('code')->all())->toEqual([]);
 });
+
+it('should search columns named after reserved words', function () {
+    Article::$searchableAttributes = ['order' => 5, 'labels.group'];
+
+    $first = Article::create(['title' => 'First', 'order' => 'Alpha']);
+    $second = Article::create(['title' => 'Second']);
+    $second->labels()->create(['name' => 'Fruit', 'group' => 'Alpha']);
+    Article::create(['title' => 'Third', 'order' => 'Beta']);
+
+    expect(Article::search('alpha')->pluck('title')->all())->toEqual(['First', 'Second']);
+});
+
+it('should search like wildcards as plain characters', function () {
+    Article::$searchableAttributes = ['title'];
+
+    Article::create(['title' => '100% pure']);
+    Article::create(['title' => 'snake_case']);
+    Article::create(['title' => 'Hello world!']);
+    Article::create(['title' => 'Other']);
+
+    expect(Article::search('%')->pluck('title')->all())->toEqual(['100% pure']);
+    expect(Article::search('_')->pluck('title')->all())->toEqual(['snake_case']);
+    expect(Article::search('!')->pluck('title')->all())->toEqual(['Hello world!']);
+    expect(Article::search('0% p')->pluck('title')->all())->toContain('100% pure');
+    expect(Article::search('"0% p"')->pluck('title')->all())->toEqual(['100% pure']);
+    expect(Article::search('snake_c')->pluck('title')->all())->toEqual(['snake_case']);
+    expect(Article::search('snakeXcase')->pluck('title')->all())->toEqual([]);
+});

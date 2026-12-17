@@ -173,7 +173,7 @@ it('should return the first non null value in a list with the specific operator 
 
     $result = AttributeUtil::formatAttribute($model, $attribute);
 
-    expect($result)->toEqual("COALESCE(JSON_UNQUOTE(JSON_EXTRACT(users.description, '$.\"*\"')),'')");
+    expect($result)->toEqual("COALESCE(JSON_UNQUOTE(JSON_EXTRACT(`users`.`description`, '$.\"*\"')),'')");
 });
 
 it('should return the associated attribute as query string', function () {
@@ -182,7 +182,7 @@ it('should return the associated attribute as query string', function () {
 
     $result = AttributeUtil::formatAttribute($model, $attribute);
 
-    expect($result)->toEqual('users.first_name');
+    expect($result)->toEqual('"users"."first_name"');
 });
 
 it('should return the associated relation if a relationship query string is given', function () {
@@ -191,5 +191,18 @@ it('should return the associated relation if a relationship query string is give
 
     $result = AttributeUtil::formatAttribute($model, $attribute);
 
-    expect($result)->toEqual('teams.name');
+    expect($result)->toEqual('"teams"."name"');
 });
+
+it('should quote the attribute name with the driver grammar', function (string $grammar, string $expected) {
+    $model = $this->createUser();
+
+    $connection = app('db.connection');
+    $connection->setQueryGrammar(new $grammar($connection));
+
+    expect(AttributeUtil::formatAttribute($model, 'first_name'))->toEqual($expected);
+})->with([
+    'mysql' => [MySqlGrammar::class, '`users`.`first_name`'],
+    'postgres' => [PostgresGrammar::class, '"users"."first_name"'],
+    'sqlite' => [SQLiteGrammar::class, '"users"."first_name"'],
+]);

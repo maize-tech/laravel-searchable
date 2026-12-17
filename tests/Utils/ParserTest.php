@@ -41,3 +41,16 @@ it('should not add wildcards if not searching fulltext', function () {
 
     expect($result)->toEqual(['no', 'wildcard', 'test']);
 });
+
+it('should escape like wildcards if searching fulltext', function (string $query, array $expected) {
+    expect(Parser::parseQuery($query, true))->toEqual($expected);
+})->with([
+    'percent' => ['50%', ['%50!%%']],
+    'underscore' => ['snake_case', ['%snake!_case%']],
+    'escape character' => ['hello!', ['%hello!!%']],
+    'all together' => ['!%_', ['%!!!%!_%']],
+]);
+
+it('should not escape like wildcards if not searching fulltext', function () {
+    expect(Parser::parseQuery('50% snake_case hello!', false))->toEqual(['50%', 'snake_case', 'hello!']);
+});

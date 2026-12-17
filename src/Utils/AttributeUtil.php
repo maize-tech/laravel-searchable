@@ -120,7 +120,7 @@ class AttributeUtil
 
     /**
      * Prepares the given attribute and returns the
-     * associated field name.
+     * associated field name, quoted for the model's driver.
      */
     protected static function formatAttributeName(Model $model, string $attribute): string
     {
@@ -128,12 +128,21 @@ class AttributeUtil
             [$relationship, $field] = explode('.', $attribute);
             $relationTable = $model->{$relationship}()->getRelated()->getTable();
 
-            return "$relationTable.$field";
+            return self::wrap($model, "$relationTable.$field");
         }
 
         $tableName = $model->getTable();
         $field = Arr::first(explode('.', $attribute));
 
-        return "$tableName.$field";
+        return self::wrap($model, "$tableName.$field");
+    }
+
+    /**
+     * Quotes the given identifier using the grammar of the model's
+     * connection, so that reserved words and table prefixes are handled.
+     */
+    public static function wrap(Model $model, string $identifier): string
+    {
+        return $model::query()->getQuery()->getGrammar()->wrap($identifier);
     }
 }
